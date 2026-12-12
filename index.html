@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OsirisStreams — Streaming Premium 2027</title>
+<link rel="stylesheet" href="css/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="landing">
+
+<section class="hero">
+  <div class="hero-bg"></div>
+  <nav class="nav-top">
+    <div class="logo">
+      <span class="logo-icon">▶</span>
+      <span class="logo-text">Osiris<span class="accent">Streams</span></span>
+    </div>
+    <button class="btn-login-top" onclick="openLogin()">Iniciar sesión</button>
+  </nav>
+
+  <div class="hero-content">
+    <h1 class="hero-title">El streaming del <span class="gradient-text">futuro</span></h1>
+    <p class="hero-sub">Películas, series y canales en vivo en calidad premium. Diseño 2027.</p>
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="openLogin()">Comenzar ahora</button>
+      <button class="btn-ghost" onclick="scrollToContent()">Explorar</button>
+    </div>
+  </div>
+
+  <div class="platforms-row">
+    <div class="platform-card"><div class="p-logo" style="background:#e50914">N</div><span>Netflix</span></div>
+    <div class="platform-card"><div class="p-logo" style="background:#00a8e1">P</div><span>Prime</span></div>
+    <div class="platform-card"><div class="p-logo" style="background:#113ccf">D+</div><span>Disney+</span></div>
+    <div class="platform-card"><div class="p-logo" style="background:#b535f6">H</div><span>HBO</span></div>
+    <div class="platform-card"><div class="p-logo" style="background:#555">A</div><span>Apple TV</span></div>
+    <div class="platform-card"><div class="p-logo" style="background:#002be7">M</div><span>Max</span></div>
+  </div>
+</section>
+
+<section class="content-showcase" id="content">
+  <h2 class="section-title">Destacados de la semana</h2>
+  <div class="showcase-grid" id="showcaseGrid"></div>
+</section>
+
+<div class="modal-overlay" id="loginModal">
+  <div class="modal-box glass">
+    <button class="modal-close" onclick="closeLogin()">✕</button>
+    <div class="modal-header">
+      <div class="logo"><span class="logo-icon">▶</span><span class="logo-text">Osiris<span class="accent">Streams</span></span></div>
+      <p>Bienvenido de vuelta</p>
+    </div>
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="input-group">
+        <label>Usuario</label>
+        <input type="text" id="loginUser" placeholder="admin" required autocomplete="username">
+      </div>
+      <div class="input-group">
+        <label>Contraseña</label>
+        <input type="password" id="loginPass" placeholder="••••••••" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn-primary full">Entrar</button>
+      <p class="login-hint">Acceso solo para usuarios autorizados.</p>
+    </form>
+  </div>
+</div>
+
+<footer class="footer">
+  <p>© 2027 OsirisStreams — Ciudad de México · <span id="mxTime"></span></p>
+</footer>
+
+<script src="js/app.js"></script>
+</body>
+</html>

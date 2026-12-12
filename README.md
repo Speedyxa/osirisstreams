@@ -1,2 +1,2 @@
 # osirisstreams
-osirisstreams
+OsirisStreams - Streaming Platform

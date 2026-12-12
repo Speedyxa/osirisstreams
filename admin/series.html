@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Series — OsirisStreams Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div class="panel">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><div class="icon">⚡</div><div>Osiris<span class="accent">Streams</span></div></div>
+    </div>
+    <nav class="nav-menu">
+      <a class="nav-item" data-page="dashboard" href="index.html"><i class="fas fa-chart-line"></i>Dashboard</a>
+      <a class="nav-item" data-page="peliculas" href="peliculas.html"><i class="fas fa-film"></i>Películas</a>
+      <a class="nav-item active" data-page="series" href="series.html"><i class="fas fa-tv"></i>Series</a>
+      <a class="nav-item" data-page="canales" href="canales.html"><i class="fas fa-broadcast-tower"></i>Canales</a>
+      <a class="nav-item" data-page="usuarios" href="usuarios.html"><i class="fas fa-users"></i>Usuarios</a>
+      <a class="nav-item" data-page="plataformas" href="plataformas.html"><i class="fas fa-star"></i>Plataformas</a>
+      <a class="nav-item" data-page="codigos" href="codigos.html"><i class="fas fa-key"></i>Códigos TV</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="nav-item" onclick="adminLogout()" style="color:var(--danger)"><i class="fas fa-sign-out-alt"></i>Cerrar Sesión</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 class="topbar-title"><i class="fas fa-tv" style="color:var(--accent)"></i> Series</h1>
+      <div class="topbar-right"><span class="time-display" id="mxTime"></span><div class="user-avatar">A</div></div>
+    </header>
+    <div class="content">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><i class="fas fa-tv"></i> Gestión de Series</div>
+          <button class="btn btn-primary" onclick="openSerieForm()"><i class="fas fa-plus"></i> Nueva Serie</button>
+        </div>
+        <div class="table-container">
+          <table><thead><tr><th>Poster</th><th>Título</th><th>Temp.</th><th>Plataforma</th><th>Acciones</th></tr></thead><tbody id="seriesTable"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal" id="formModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Formulario</div>
+      <button class="modal-close" onclick="closeForm()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="formContent"></div>
+  </div>
+</div>
+
+<script src="js/admin.js"></script>
+<script>
+if(!checkAdminSession()){window.location.href='index.html';}
+else{renderSeries();renderDashboard();}
+</script>
+</body>
+</html>

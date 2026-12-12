@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Códigos TV — OsirisStreams Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div class="panel">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><div class="icon">⚡</div><div>Osiris<span class="accent">Streams</span></div></div>
+    </div>
+    <nav class="nav-menu">
+      <a class="nav-item" data-page="dashboard" href="index.html"><i class="fas fa-chart-line"></i>Dashboard</a>
+      <a class="nav-item" data-page="peliculas" href="peliculas.html"><i class="fas fa-film"></i>Películas</a>
+      <a class="nav-item" data-page="series" href="series.html"><i class="fas fa-tv"></i>Series</a>
+      <a class="nav-item" data-page="canales" href="canales.html"><i class="fas fa-broadcast-tower"></i>Canales</a>
+      <a class="nav-item" data-page="usuarios" href="usuarios.html"><i class="fas fa-users"></i>Usuarios</a>
+      <a class="nav-item" data-page="plataformas" href="plataformas.html"><i class="fas fa-star"></i>Plataformas</a>
+      <a class="nav-item active" data-page="codigos" href="codigos.html"><i class="fas fa-key"></i>Códigos TV</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="nav-item" onclick="adminLogout()" style="color:var(--danger)"><i class="fas fa-sign-out-alt"></i>Cerrar Sesión</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 class="topbar-title"><i class="fas fa-key" style="color:var(--accent)"></i> Códigos TV</h1>
+      <div class="topbar-right"><span class="time-display" id="mxTime"></span><div class="user-avatar">A</div></div>
+    </header>
+    <div class="content">
+      <div class="card">
+        <div class="card-title"><i class="fas fa-key"></i> Códigos de Acceso TV</div>
+        <p style="color:var(--text-secondary);margin:12px 0 24px">Genera códigos de 4 caracteres para Smart TV, Firestick o APK.</p>
+        <button class="btn btn-primary" onclick="generateTVCode()"><i class="fas fa-dice"></i> Generar Código</button>
+        <div class="codes-grid" id="codesList"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/admin.js"></script>
+<script>
+if(!checkAdminSession()){window.location.href='index.html';}
+else{renderCodes();renderDashboard();}
+</script>
+</body>
+</html>
