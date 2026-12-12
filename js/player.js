@@ -1,0 +1,2 @@
+function loadHLS(url){const video=document.getElementById('hlsVideo');if(!video)return;if(video.canPlayType('application/vnd.apple.mpegurl')){video.src=url;}else if(window.Hls&&Hls.isSupported()){const hls=new Hls();hls.loadSource(url);hls.attachMedia(video);}else{video.src=url;}video.play().catch(()=>{});}
+(function(){const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/hls.js@latest';document.head.appendChild(s);})();
