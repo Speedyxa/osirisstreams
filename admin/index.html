@@ -10,24 +10,41 @@
 </head>
 <body>
 
+<!-- LOGIN -->
 <div class="login-screen" id="adminLogin">
   <div class="login-card">
     <div class="login-header">
-      <div class="login-logo"><div class="icon">⚡</div><div>Osiris<span class="accent">Streams</span></div></div>
+      <div class="login-logo">
+        <div class="icon">⚡</div>
+        <div>Osiris<span class="accent">Streams</span></div>
+      </div>
       <div class="login-subtitle">Panel de Administración</div>
     </div>
     <form onsubmit="adminLogin(event)">
-      <div class="form-group"><label class="form-label">Usuario</label><input type="text" id="au" class="form-input" value="admin" required></div>
-      <div class="form-group"><label class="form-label">Contraseña</label><input type="password" id="ap" class="form-input" required placeholder="••••••••"></div>
-      <button type="submit" class="btn btn-primary btn-full"><i class="fas fa-sign-in-alt"></i> Ingresar</button>
+      <div class="form-group">
+        <label class="form-label">Usuario</label>
+        <input type="text" id="au" class="form-input" value="admin" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contraseña</label>
+        <input type="password" id="ap" class="form-input" required placeholder="••••••••">
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">
+        <i class="fas fa-sign-in-alt"></i>
+        Ingresar al Panel
+      </button>
     </form>
   </div>
 </div>
 
+<!-- PANEL -->
 <div class="panel" id="adminPanel" style="display:none">
   <aside class="sidebar">
     <div class="sidebar-header">
-      <div class="sidebar-logo"><div class="icon">⚡</div><div>Osiris<span class="accent">Streams</span></div></div>
+      <div class="sidebar-logo">
+        <div class="icon">⚡</div>
+        <div>Osiris<span class="accent">Streams</span></div>
+      </div>
     </div>
     <nav class="nav-menu">
       <a class="nav-item active" data-page="dashboard" href="index.html"><i class="fas fa-chart-line"></i>Dashboard</a>
@@ -46,32 +63,82 @@
   <main class="main">
     <header class="topbar">
       <h1 class="topbar-title">Dashboard</h1>
-      <div class="topbar-right"><span class="time-display" id="mxTime"></span><div class="user-avatar">A</div></div>
+      <div class="topbar-right">
+        <span class="time-display" id="mxTime"></span>
+        <div class="user-avatar">A</div>
+      </div>
     </header>
     <div class="content">
       <div class="stats-grid">
-        <div class="stat-card"><div class="stat-header"><div class="stat-icon"><i class="fas fa-users"></i></div></div><div class="stat-value" id="sUsers">0</div><div class="stat-label">Usuarios</div></div>
-        <div class="stat-card"><div class="stat-header"><div class="stat-icon"><i class="fas fa-film"></i></div></div><div class="stat-value" id="sMovies">0</div><div class="stat-label">Películas</div></div>
-        <div class="stat-card"><div class="stat-header"><div class="stat-icon"><i class="fas fa-tv"></i></div></div><div class="stat-value" id="sSeries">0</div><div class="stat-label">Series</div></div>
-        <div class="stat-card"><div class="stat-header"><div class="stat-icon"><i class="fas fa-broadcast-tower"></i></div></div><div class="stat-value" id="sChannels">0</div><div class="stat-label">Canales</div></div>
+        <div class="stat-card">
+          <div class="stat-header">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+          </div>
+          <div class="stat-value" id="sUsers">0</div>
+          <div class="stat-label">Usuarios</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header">
+            <div class="stat-icon"><i class="fas fa-film"></i></div>
+          </div>
+          <div class="stat-value" id="sMovies">0</div>
+          <div class="stat-label">Películas</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header">
+            <div class="stat-icon"><i class="fas fa-tv"></i></div>
+          </div>
+          <div class="stat-value" id="sSeries">0</div>
+          <div class="stat-label">Series</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header">
+            <div class="stat-icon"><i class="fas fa-broadcast-tower"></i></div>
+          </div>
+          <div class="stat-value" id="sChannels">0</div>
+          <div class="stat-label">Canales</div>
+        </div>
       </div>
+
+      <!-- ESTADO DE FIREBASE + BOTÓN MIGRAR -->
       <div class="card">
-        <div class="card-title"><i class="fas fa-rocket"></i> Bienvenido</div>
-        <p style="color:var(--text-secondary);margin-top:12px">Usa el menú lateral para gestionar contenido.</p>
+        <div class="card-title">
+          <i class="fas fa-cloud" style="color:var(--accent)"></i>
+          Estado de la Nube
+        </div>
+        <p id="cloudStatus" style="color:var(--text-secondary);margin-top:12px;font-size:14px">
+          <span style="color:#f59e0b">●</span> Conectando a Firebase...
+        </p>
+        <p style="color:var(--text-secondary);margin-top:12px;font-size:13px">
+          Cada vez que guardas algo, se sincroniza automáticamente con la nube.
+          Si tienes datos viejos en el navegador, migralos:
+        </p>
+        <button id="btnMigrate" class="btn btn-primary" style="margin-top:16px" onclick="migrateAll()">
+          <i class="fas fa-cloud-upload-alt"></i> 🚀 Migrar todo a la nube
+        </button>
+      </div>
+
+      <!-- BIENVENIDA -->
+      <div class="card">
+        <div class="card-title">
+          <i class="fas fa-rocket"></i> Bienvenido
+        </div>
+        <p style="color:var(--text-secondary);margin-top:12px">
+          Usa el menú lateral para gestionar contenido. Los cambios se reflejan instantáneamente en la aplicación.
+        </p>
       </div>
     </div>
   </main>
 </div>
 
-<script src="js/firebase.js"></script>
-<script src="js/player.js"></script>
-<script src="js/app.js"></script>
+<!-- Firebase + Admin JS -->
+<script src="../js/firebase.js"></script>
+<script src="js/admin.js"></script>
 <script>
 if(checkAdminSession()){
   document.getElementById('adminLogin').style.display='none';
   document.getElementById('adminPanel').style.display='grid';
   renderDashboard();
-  setActiveNav('dashboard');
 }
 </script>
 </body>
