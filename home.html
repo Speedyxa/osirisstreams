@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OsirisStreams — Inicio</title>
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body class="app">
@@ -18,6 +18,8 @@
     <a class="nav-item" data-section="peliculas"><span class="ni">🎬</span> Películas</a>
     <a class="nav-item" data-section="series"><span class="ni">📺</span> Series</a>
     <a class="nav-item" data-section="canales"><span class="ni">📡</span> Canales en vivo</a>
+    <a class="nav-item" data-section="favoritos"><span class="ni">❤️</span> Favoritos</a>
+    <a class="nav-item" data-section="historial"><span class="ni">🕐</span> Historial</a>
     <a class="nav-item" data-section="plataformas"><span class="ni">⭐</span> Plataformas</a>
   </nav>
   <div class="sidebar-footer">
@@ -51,15 +53,19 @@
         </div>
       </div>
     </div>
-    <div class="row"><h3>Por plataforma</h3><div class="cards-scroll" id="gridPlataformas"></div></div>
-    <div class="row"><h3>🎬 Películas populares</h3><div class="cards-scroll" id="gridPeliculas"></div></div>
-    <div class="row"><h3>📺 Series del momento</h3><div class="cards-scroll" id="gridSeries"></div></div>
+    <div class="row" id="rowContinue" style="display:none"><h3>▶ Continuar viendo</h3><div class="cards-scroll" id="gridContinue"></div></div>
+    <div class="row" id="rowFavs" style="display:none"><h3>❤️ Tus favoritos</h3><div class="cards-scroll" id="gridFavs"></div></div>
+    <div class="row"><h3>🎬 Películas</h3><div class="cards-scroll" id="gridPeliculas"></div></div>
+    <div class="row"><h3>📺 Series</h3><div class="cards-scroll" id="gridSeries"></div></div>
     <div class="row"><h3>📡 Canales en vivo</h3><div class="cards-scroll" id="gridCanales"></div></div>
+    <div class="row"><h3>⭐ Plataformas</h3><div class="cards-scroll" id="gridPlataformas"></div></div>
   </section>
 
   <section class="section" id="sec-peliculas"><h2 class="section-title">Películas</h2><div class="grid" id="fullPeliculas"></div></section>
   <section class="section" id="sec-series"><h2 class="section-title">Series</h2><div class="grid" id="fullSeries"></div></section>
   <section class="section" id="sec-canales"><h2 class="section-title">Canales en vivo</h2><div class="grid" id="fullCanales"></div></section>
+  <section class="section" id="sec-favoritos"><h2 class="section-title">❤️ Favoritos</h2><div class="grid" id="fullFavoritos"></div></section>
+  <section class="section" id="sec-historial"><h2 class="section-title">🕐 Historial</h2><div class="grid" id="fullHistorial"></div></section>
   <section class="section" id="sec-plataformas"><h2 class="section-title">Plataformas</h2><div class="grid" id="fullPlataformas"></div></section>
 </main>
 
@@ -71,9 +77,9 @@
   </div>
 </div>
 
-<script src="js/firebase.js?v=3"></script>
-<script src="js/tmdb.js?v=3"></script>
-<script src="js/player.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="js/firebase.js?v=4"></script>
+<script src="js/tmdb.js?v=4"></script>
+<script src="js/player.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>
