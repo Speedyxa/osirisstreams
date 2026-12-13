@@ -84,6 +84,7 @@ if(location.pathname.includes('home.html')){
   const session=checkSession();
   if(session){
     const un=document.getElementById('userName');if(un)un.textContent=session.user;
+    const ua=document.getElementById('userAvatar');if(ua)ua.textContent=session.user.charAt(0).toUpperCase();
     const uc=document.getElementById('userCredits');
     if(uc){const u=DB.users.find(x=>x.id===session.id);uc.textContent='Créditos: '+(u&&u.credits>=999?'∞':(u?u.credits:0)+' meses');}
   }
@@ -100,15 +101,19 @@ function renderHome(){
       :all.slice(0,8).map(m=>`<div class="showcase-card"><div class="showcase-poster">${posterHTML(m.poster,'🎬')}</div><div class="showcase-info"><h4>${m.title}</h4><p>${m.synopsis||''}</p></div></div>`).join('');
   }
 
-  // Hero
+  // Hero con imagen de fondo real
   const hero=DB.movies[0]||DB.series[0];
   const ht=document.getElementById('heroTitle');if(ht)ht.textContent=hero?hero.title:'Sin contenido';
   const hs=document.getElementById('heroSynopsis');if(hs)hs.textContent=hero?hero.synopsis||'':'';
   const hb=document.getElementById('heroBanner');
-  if(hb && hero && isUrl(hero.poster)){
-    hb.style.backgroundImage=`linear-gradient(to top,rgba(5,6,10,.95),rgba(5,6,10,.4)),url('${hero.poster}')`;
-    hb.style.backgroundSize='cover';
-    hb.style.backgroundPosition='center';
+  if(hb){
+    if(hero && isUrl(hero.poster)){
+      hb.style.backgroundImage=`linear-gradient(110deg,rgba(5,6,10,.95) 0%,rgba(5,6,10,.7) 40%,rgba(5,6,10,.3) 70%,transparent 100%),linear-gradient(to top,rgba(5,6,10,.95),transparent 60%),url('${hero.poster}')`;
+      hb.style.backgroundSize='cover';
+      hb.style.backgroundPosition='center top';
+    } else {
+      hb.style.backgroundImage='';
+    }
   }
 
   // Plataformas
@@ -174,12 +179,53 @@ function openPlayer(title,url,type){
     }
   }
   const mo=document.getElementById('playerModal');if(mo)mo.classList.add('active');
+  document.body.style.overflow='hidden';
 }
-function closePlayer(){const c=document.getElementById('playerContainer');if(c)c.innerHTML='';const m=document.getElementById('playerModal');if(m)m.classList.remove('active')}
+function closePlayer(){
+  const c=document.getElementById('playerContainer');if(c)c.innerHTML='';
+  const m=document.getElementById('playerModal');if(m)m.classList.remove('active');
+  document.body.style.overflow='';
+}
+
+/* ============ BÚSQUEDA EN VIVO ============ */
+function liveSearch(q){
+  q=q.toLowerCase().trim();
+  const filter=(arr)=>q?arr.filter(x=>(x.title||x.name||'').toLowerCase().includes(q)):arr;
+  const mp=filter(DB.movies), ms=filter(DB.series), mc=filter(DB.channels);
+  const gpe=document.getElementById('gridPeliculas');if(gpe)gpe.innerHTML=mp.map(m=>cardHTML(m)).join('')||'<p class="muted">Sin resultados</p>';
+  const gse=document.getElementById('gridSeries');if(gse)gse.innerHTML=ms.map(s=>cardHTML(s)).join('')||'<p class="muted">Sin resultados</p>';
+  const gca=document.getElementById('gridCanales');if(gca)gca.innerHTML=mc.map(c=>cardChannelHTML(c)).join('')||'<p class="muted">Sin resultados</p>';
+  const fpe=document.getElementById('fullPeliculas');if(fpe)fpe.innerHTML=mp.map(m=>cardHTML(m)).join('')||'<p class="muted">Sin resultados</p>';
+  const fse=document.getElementById('fullSeries');if(fse)fse.innerHTML=ms.map(s=>cardHTML(s)).join('')||'<p class="muted">Sin resultados</p>';
+  const fca=document.getElementById('fullCanales');if(fca)fca.innerHTML=mc.map(c=>cardChannelHTML(c)).join('')||'<p class="muted">Sin resultados</p>';
+}
 
 /* ============ NAVEGACIÓN ============ */
-function setupNav(){document.querySelectorAll('.sidebar .nav-item').forEach(n=>{n.addEventListener('click',()=>{document.querySelectorAll('.sidebar .nav-item').forEach(x=>x.classList.remove('active'));n.classList.add('active');document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));const t=document.getElementById('sec-'+n.dataset.section);if(t)t.classList.add('active');});});}
+function setupNav(){
+  document.querySelectorAll('.sidebar .nav-item').forEach(n=>{
+    n.addEventListener('click',()=>{
+      document.querySelectorAll('.sidebar .nav-item').forEach(x=>x.classList.remove('active'));
+      n.classList.add('active');
+      document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+      const t=document.getElementById('sec-'+n.dataset.section);
+      if(t)t.classList.add('active');
+      // Cerrar sidebar en móvil
+      if(window.innerWidth<900){
+        const sb=document.getElementById('sidebar');
+        if(sb)sb.classList.remove('open');
+      }
+    });
+  });
+}
 function toggleSidebar(){const s=document.getElementById('sidebar');if(s)s.classList.toggle('open')}
 function closeDetail(){const m=document.getElementById('detailModal');if(m)m.classList.remove('active')}
+
+/* ============ CERRAR PLAYER CON ESC ============ */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    const pm=document.getElementById('playerModal');
+    if(pm && pm.classList.contains('active')) closePlayer();
+  }
+});
 
 console.log('✅ OsirisStreams cargado. Películas:',DB.movies.length,'Series:',DB.series.length,'Canales:',DB.channels.length);
