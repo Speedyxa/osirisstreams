@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OsirisStreams — Inicio</title>
-<link rel="stylesheet" href="css/style.css?v=4">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 </head>
 <body class="app">
 
@@ -14,13 +15,13 @@
     <div class="logo"><span class="logo-icon">▶</span><span class="logo-text">Osiris<span class="accent">Streams</span></span></div>
   </div>
   <nav class="sidebar-nav">
-    <a class="nav-item active" data-section="inicio"><span class="ni">🏠</span> Inicio</a>
-    <a class="nav-item" data-section="peliculas"><span class="ni">🎬</span> Películas</a>
-    <a class="nav-item" data-section="series"><span class="ni">📺</span> Series</a>
-    <a class="nav-item" data-section="canales"><span class="ni">📡</span> Canales en vivo</a>
-    <a class="nav-item" data-section="favoritos"><span class="ni">❤️</span> Favoritos</a>
-    <a class="nav-item" data-section="historial"><span class="ni">🕐</span> Historial</a>
-    <a class="nav-item" data-section="plataformas"><span class="ni">⭐</span> Plataformas</a>
+    <a class="nav-item active" data-section="inicio"><span class="ni"><i class="fas fa-home"></i></span> Inicio</a>
+    <a class="nav-item" data-section="peliculas"><span class="ni"><i class="fas fa-film"></i></span> Películas</a>
+    <a class="nav-item" data-section="series"><span class="ni"><i class="fas fa-tv"></i></span> Series</a>
+    <a class="nav-item" data-section="canales"><span class="ni"><i class="fas fa-broadcast-tower"></i></span> Canales en vivo</a>
+    <a class="nav-item" data-section="favoritos"><span class="ni"><i class="fas fa-heart"></i></span> Favoritos</a>
+    <a class="nav-item" data-section="historial"><span class="ni"><i class="fas fa-history"></i></span> Historial</a>
+    <a class="nav-item" data-section="plataformas"><span class="ni"><i class="fas fa-star"></i></span> Plataformas</a>
   </nav>
   <div class="sidebar-footer">
     <div class="user-card">
@@ -30,13 +31,13 @@
         <small id="userCredits">Créditos: ∞</small>
       </div>
     </div>
-    <button class="btn-logout" onclick="logout()">Salir</button>
+    <button class="btn-logout" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Salir</button>
   </div>
 </aside>
 
 <main class="main">
   <header class="topbar">
-    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
     <div class="search-box"><input type="text" id="searchInput" placeholder="Buscar películas, series, canales..." oninput="liveSearch(this.value)"></div>
     <div class="topbar-right"><span class="mx-time" id="mxTime"></span></div>
   </header>
@@ -48,38 +49,93 @@
         <h1 id="heroTitle">Cargando...</h1>
         <p id="heroSynopsis" class="synopsis"></p>
         <div class="hero-actions">
-          <button class="btn-primary" onclick="playHero()">▶ Ver ahora</button>
-          <button class="btn-ghost" onclick="trailerHero()">🎞 Trailer</button>
+          <button class="btn-primary" onclick="playHero()"><i class="fas fa-play"></i> Ver ahora</button>
+          <button class="btn-ghost" onclick="trailerHero()"><i class="fas fa-link"></i> Trailer</button>
         </div>
       </div>
     </div>
-    <div class="row" id="rowContinue" style="display:none"><h3>▶ Continuar viendo</h3><div class="cards-scroll" id="gridContinue"></div></div>
-    <div class="row" id="rowFavs" style="display:none"><h3>❤️ Tus favoritos</h3><div class="cards-scroll" id="gridFavs"></div></div>
-    <div class="row"><h3>🎬 Películas</h3><div class="cards-scroll" id="gridPeliculas"></div></div>
-    <div class="row"><h3>📺 Series</h3><div class="cards-scroll" id="gridSeries"></div></div>
-    <div class="row"><h3>📡 Canales en vivo</h3><div class="cards-scroll" id="gridCanales"></div></div>
-    <div class="row"><h3>⭐ Plataformas</h3><div class="cards-scroll" id="gridPlataformas"></div></div>
+    <div class="row" id="rowContinue" style="display:none"><h3><i class="fas fa-play-circle"></i> Continuar viendo</h3><div class="cards-scroll" id="gridContinue"></div></div>
+    <div class="row" id="rowFavs" style="display:none"><h3><i class="fas fa-heart"></i> Tus favoritos</h3><div class="cards-scroll" id="gridFavs"></div></div>
+    <div class="row"><h3><i class="fas fa-film"></i> Películas</h3><div class="cards-scroll" id="gridPeliculas"></div></div>
+    <div class="row"><h3><i class="fas fa-tv"></i> Series</h3><div class="cards-scroll" id="gridSeries"></div></div>
+    <div class="row"><h3><i class="fas fa-broadcast-tower"></i> Canales en vivo</h3><div class="cards-scroll" id="gridCanales"></div></div>
+    <div class="row"><h3><i class="fas fa-star"></i> Plataformas</h3><div class="cards-scroll" id="gridPlataformas"></div></div>
   </section>
 
-  <section class="section" id="sec-peliculas"><h2 class="section-title">Películas</h2><div class="grid" id="fullPeliculas"></div></section>
-  <section class="section" id="sec-series"><h2 class="section-title">Series</h2><div class="grid" id="fullSeries"></div></section>
-  <section class="section" id="sec-canales"><h2 class="section-title">Canales en vivo</h2><div class="grid" id="fullCanales"></div></section>
-  <section class="section" id="sec-favoritos"><h2 class="section-title">❤️ Favoritos</h2><div class="grid" id="fullFavoritos"></div></section>
-  <section class="section" id="sec-historial"><h2 class="section-title">🕐 Historial</h2><div class="grid" id="fullHistorial"></div></section>
-  <section class="section" id="sec-plataformas"><h2 class="section-title">Plataformas</h2><div class="grid" id="fullPlataformas"></div></section>
+  <section class="section" id="sec-peliculas">
+    <h2 class="section-title"><i class="fas fa-film"></i> Películas</h2>
+    <div class="grid" id="fullPeliculas"></div>
+  </section>
+
+  <section class="section" id="sec-series">
+    <h2 class="section-title"><i class="fas fa-tv"></i> Series</h2>
+    <div class="grid" id="fullSeries"></div>
+  </section>
+
+  <section class="section" id="sec-canales">
+    <h2 class="section-title"><i class="fas fa-broadcast-tower"></i> Canales en vivo</h2>
+    <div class="grid" id="fullCanales"></div>
+  </section>
+
+  <section class="section" id="sec-favoritos">
+    <h2 class="section-title"><i class="fas fa-heart"></i> Favoritos</h2>
+    <div class="grid" id="fullFavoritos"></div>
+  </section>
+
+  <section class="section" id="sec-historial">
+    <h2 class="section-title"><i class="fas fa-history"></i> Historial</h2>
+    <div class="grid" id="fullHistorial"></div>
+  </section>
+
+  <section class="section" id="sec-plataformas">
+    <h2 class="section-title"><i class="fas fa-star"></i> Plataformas</h2>
+    <div class="grid" id="fullPlataformas"></div>
+  </section>
 </main>
 
+<!-- MODAL REPRODUCTOR PREMIUM -->
 <div class="player-modal" id="playerModal">
   <div class="player-wrap">
-    <button class="player-close" onclick="closePlayer()">✕</button>
     <div class="player-container" id="playerContainer"></div>
-    <h3 id="playerTitle" class="player-title"></h3>
   </div>
 </div>
 
-<script src="js/firebase.js?v=4"></script>
-<script src="js/tmdb.js?v=4"></script>
-<script src="js/player.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<!-- MODAL DETALLE -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal-box wide glass">
+    <button class="modal-close" onclick="closeDetail()"><i class="fas fa-times"></i></button>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<!-- MODAL LOGIN -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal-box glass">
+    <button class="modal-close" onclick="closeLogin()"><i class="fas fa-times"></i></button>
+    <div class="modal-header">
+      <div class="logo"><span class="logo-icon">▶</span><span class="logo-text">Osiris<span class="accent">Streams</span></span></div>
+      <p>Bienvenido de vuelta</p>
+    </div>
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div class="input-group">
+        <label>Usuario</label>
+        <input type="text" id="loginUser" placeholder="admin" required autocomplete="username">
+      </div>
+      <div class="input-group">
+        <label>Contraseña</label>
+        <input type="password" id="loginPass" placeholder="••••••••" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn-primary full">Entrar</button>
+      <p class="login-hint">Acceso solo para usuarios autorizados.</p>
+    </form>
+  </div>
+</div>
+
+<!-- SCRIPTS -->
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script src="js/firebase.js?v=5"></script>
+<script src="js/tmdb.js?v=5"></script>
+<script src="js/player-premium.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>
