@@ -25,7 +25,7 @@ function saveDB(){
   updateCloudStatus();
 }
 
-/* ============ GUARDAR EN NUBE ============ */
+/* ============ FIREBASE ============ */
 function saveItemToCloud(collection, item){
   if(window.OSIRIS_READY){
     cloudSave(collection, item).then(ok=>{
@@ -59,7 +59,6 @@ function updateCloudStatus(){
   }
 }
 
-/* ============ ESPERAR FIREBASE Y SINCRONIZAR ============ */
 function waitForFirebase(){
   return new Promise(resolve=>{
     if(window.OSIRIS_READY) return resolve(true);
@@ -123,65 +122,113 @@ function renderDashboard(){
   if(el('sChannels'))el('sChannels').textContent=DB.channels.length;
 }
 
-/* ============ PELICULAS ============ */
+/* ============ PELICULAS CON TMDB ============ */
 function renderMovies(){
   const tbody=document.getElementById('moviesTable');
   if(!tbody)return;
   tbody.innerHTML=DB.movies.length===0
     ?'<tr><td colspan="5"><div class="empty-state"><i class="fas fa-film"></i><p>Sin películas</p></div></td></tr>'
     :DB.movies.map(m=>{const pl=DB.platforms.find(p=>p.name===m.platform);return`<tr>
-      <td><div style="width:40px;height:60px;border-radius:8px;background:${pl?pl.color:'#333'};display:flex;align-items:center;justify-content:center;font-size:20px">${m.poster||'🎬'}</div></td>
+      <td>${m.poster&&m.poster.startsWith('http')?`<img src="${m.poster}" style="width:40px;height:60px;object-fit:cover;border-radius:8px">`:`<div style="width:40px;height:60px;border-radius:8px;background:${pl?pl.color:'#333'};display:flex;align-items:center;justify-content:center;font-size:20px">${m.poster||'🎬'}</div>`}</td>
       <td><strong>${m.title}</strong><br><small style="color:var(--text-secondary)">${(m.synopsis||'').substring(0,50)}...</small></td>
       <td>${m.year||'-'}</td>
       <td><span class="badge-platform" style="background:${pl?pl.color:'#333'}">${m.platform||'-'}</span></td>
       <td><div class="table-actions"><button class="btn btn-secondary btn-sm" onclick="editMovie(${m.id})"><i class="fas fa-edit"></i></button><button class="btn btn-danger btn-sm" onclick="delItem('movies',${m.id})"><i class="fas fa-trash"></i></button></div></td>
     </tr>`}).join('');
 }
+
 function movieFormHTML(m){
-  return`<div class="form-group"><label class="form-label">Título *</label><input id="fTitle" class="form-input" value="${m?m.title:''}" placeholder="Ej: Dune Parte 3"></div>
+  return`<div class="form-group">
+    <label class="form-label">🔍 Buscar en TMDB</label>
+    <div class="tmdb-search-container">
+      <input id="tmdbSearchMovie" class="form-input" placeholder="Escribe el nombre de la película..." style="padding-left:40px">
+      <i class="fas fa-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text-muted)"></i>
+      <div class="tmdb-results" id="tmdbResults"></div>
+    </div>
+    <div class="form-hint">Busca películas reales. Al seleccionar, se autocompletan los campos.</div>
+  </div>
+  <div class="form-group"><label class="form-label">Título *</label><input id="fTitle" class="form-input" value="${m?m.title:''}" placeholder="Ej: Dune Parte 3"></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
     <div class="form-group"><label class="form-label">Año</label><input id="fYear" class="form-input" type="number" value="${m?m.year:2026}"></div>
     <div class="form-group"><label class="form-label">Plataforma</label><select id="fPlatform" class="form-select">${DB.platforms.map(p=>`<option ${m&&p.name===m.platform?'selected':''}>${p.name}</option>`).join('')}</select></div>
   </div>
-  <div class="form-group"><label class="form-label">Emoji Poster</label><input id="fPoster" class="form-input" value="${m?m.poster:'🎬'}"></div>
+  <div class="form-group"><label class="form-label">URL del Poster</label><input id="fPoster" class="form-input" value="${m&&m.poster?m.poster:''}" placeholder="https://image.tmdb.org/..."></div>
   <div class="form-group"><label class="form-label">Sinopsis</label><textarea id="fSyn" class="form-textarea">${m?m.synopsis:''}</textarea></div>
   <div class="form-group"><label class="form-label">URL de Reproducción *</label><input id="fUrl" class="form-input" value="${m?m.url:''}" placeholder="https://..."></div>
   <div class="form-group"><label class="form-label">URL Trailer</label><input id="fTrailer" class="form-input" value="${m?m.trailer:''}" placeholder="https://www.youtube.com/embed/..."></div>`;
 }
-function openMovieForm(){document.getElementById('modalTitle').innerHTML='<i class="fas fa-film"></i> Nueva Película';document.getElementById('formContent').innerHTML=movieFormHTML()+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="saveMovie()"><i class="fas fa-save"></i> Guardar</button></div>`;document.getElementById('formModal').classList.add('active');}
-function editMovie(id){const m=DB.movies.find(x=>x.id===id);document.getElementById('modalTitle').innerHTML='<i class="fas fa-edit"></i> Editar Película';document.getElementById('formContent').innerHTML=movieFormHTML(m)+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="updateMovie(${id})"><i class="fas fa-save"></i> Actualizar</button></div>`;document.getElementById('formModal').classList.add('active');}
-function collectMovie(){return{title:fTitle.value.trim(),year:fYear.value,platform:fPlatform.value,poster:fPoster.value,synopsis:fSyn.value,url:fUrl.value.trim(),trailer:fTrailer.value.trim()};}
+
+function openMovieForm(){
+  document.getElementById('modalTitle').innerHTML='<i class="fas fa-film"></i> Nueva Película';
+  document.getElementById('formContent').innerHTML=movieFormHTML()+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="saveMovie()"><i class="fas fa-save"></i> Guardar</button></div>`;
+  document.getElementById('formModal').classList.add('active');
+  setTimeout(()=>setupTmdbSearch('tmdbSearchMovie','tmdbResults','movie'),100);
+}
+
+function editMovie(id){
+  const m=DB.movies.find(x=>x.id===id);
+  document.getElementById('modalTitle').innerHTML='<i class="fas fa-edit"></i> Editar Película';
+  document.getElementById('formContent').innerHTML=movieFormHTML(m)+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="updateMovie(${id})"><i class="fas fa-save"></i> Actualizar</button></div>`;
+  document.getElementById('formModal').classList.add('active');
+  setTimeout(()=>setupTmdbSearch('tmdbSearchMovie','tmdbResults','movie'),100);
+}
+
+function collectMovie(){return{title:fTitle.value.trim(),year:fYear.value,platform:fPlatform.value,poster:fPoster.value.trim(),synopsis:fSyn.value,url:fUrl.value.trim(),trailer:fTrailer.value.trim()};}
 function saveMovie(){const d=collectMovie();if(!d.title||!d.url){alert('Título y URL obligatorios');return;}d.id=Date.now();DB.movies.push(d);saveDB();saveItemToCloud('movies',d);renderMovies();renderDashboard();closeForm();}
 function updateMovie(id){const m=DB.movies.find(x=>x.id===id);Object.assign(m,collectMovie());saveDB();saveItemToCloud('movies',m);renderMovies();closeForm();}
 
-/* ============ SERIES ============ */
+/* ============ SERIES CON TMDB ============ */
 function renderSeries(){
   const tbody=document.getElementById('seriesTable');
   if(!tbody)return;
   tbody.innerHTML=DB.series.length===0
     ?'<tr><td colspan="5"><div class="empty-state"><i class="fas fa-tv"></i><p>Sin series</p></div></td></tr>'
     :DB.series.map(s=>{const pl=DB.platforms.find(p=>p.name===s.platform);return`<tr>
-      <td><div style="width:40px;height:60px;border-radius:8px;background:${pl?pl.color:'#333'};display:flex;align-items:center;justify-content:center;font-size:20px">${s.poster||'📺'}</div></td>
+      <td>${s.poster&&s.poster.startsWith('http')?`<img src="${s.poster}" style="width:40px;height:60px;object-fit:cover;border-radius:8px">`:`<div style="width:40px;height:60px;border-radius:8px;background:${pl?pl.color:'#333'};display:flex;align-items:center;justify-content:center;font-size:20px">${s.poster||'📺'}</div>`}</td>
       <td><strong>${s.title}</strong><br><small style="color:var(--text-secondary)">${(s.synopsis||'').substring(0,50)}...</small></td>
       <td>${s.seasons||1}</td>
       <td><span class="badge-platform" style="background:${pl?pl.color:'#333'}">${s.platform||'-'}</span></td>
       <td><div class="table-actions"><button class="btn btn-secondary btn-sm" onclick="editSerie(${s.id})"><i class="fas fa-edit"></i></button><button class="btn btn-danger btn-sm" onclick="delItem('series',${s.id})"><i class="fas fa-trash"></i></button></div></td>
     </tr>`}).join('');
 }
+
 function serieFormHTML(s){
-  return`<div class="form-group"><label class="form-label">Título *</label><input id="fTitle" class="form-input" value="${s?s.title:''}"></div>
+  return`<div class="form-group">
+    <label class="form-label">🔍 Buscar en TMDB</label>
+    <div class="tmdb-search-container">
+      <input id="tmdbSearchSerie" class="form-input" placeholder="Escribe el nombre de la serie..." style="padding-left:40px">
+      <i class="fas fa-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text-muted)"></i>
+      <div class="tmdb-results" id="tmdbResults"></div>
+    </div>
+    <div class="form-hint">Busca series reales. Al seleccionar, se autocompletan los campos.</div>
+  </div>
+  <div class="form-group"><label class="form-label">Título *</label><input id="fTitle" class="form-input" value="${s?s.title:''}"></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
     <div class="form-group"><label class="form-label">Temporadas</label><input id="fSeasons" class="form-input" type="number" value="${s?s.seasons:1}"></div>
     <div class="form-group"><label class="form-label">Plataforma</label><select id="fPlatform" class="form-select">${DB.platforms.map(p=>`<option ${s&&p.name===s.platform?'selected':''}>${p.name}</option>`).join('')}</select></div>
   </div>
-  <div class="form-group"><label class="form-label">Emoji Poster</label><input id="fPoster" class="form-input" value="${s?s.poster:'📺'}"></div>
+  <div class="form-group"><label class="form-label">URL del Poster</label><input id="fPoster" class="form-input" value="${s&&s.poster?s.poster:''}" placeholder="https://image.tmdb.org/..."></div>
   <div class="form-group"><label class="form-label">Sinopsis</label><textarea id="fSyn" class="form-textarea">${s?s.synopsis:''}</textarea></div>
   <div class="form-group"><label class="form-label">URL Reproducción *</label><input id="fUrl" class="form-input" value="${s?s.url:''}"></div>
   <div class="form-group"><label class="form-label">URL Trailer</label><input id="fTrailer" class="form-input" value="${s?s.trailer:''}"></div>`;
 }
-function openSerieForm(){document.getElementById('modalTitle').innerHTML='<i class="fas fa-tv"></i> Nueva Serie';document.getElementById('formContent').innerHTML=serieFormHTML()+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="saveSerie()"><i class="fas fa-save"></i> Guardar</button></div>`;document.getElementById('formModal').classList.add('active');}
-function editSerie(id){const s=DB.series.find(x=>x.id===id);document.getElementById('modalTitle').innerHTML='<i class="fas fa-edit"></i> Editar Serie';document.getElementById('formContent').innerHTML=serieFormHTML(s)+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="updateSerie(${id})"><i class="fas fa-save"></i> Actualizar</button></div>`;document.getElementById('formModal').classList.add('active');}
-function collectSerie(){return{title:fTitle.value.trim(),seasons:fSeasons.value,platform:fPlatform.value,poster:fPoster.value,synopsis:fSyn.value,url:fUrl.value.trim(),trailer:fTrailer.value.trim()};}
+
+function openSerieForm(){
+  document.getElementById('modalTitle').innerHTML='<i class="fas fa-tv"></i> Nueva Serie';
+  document.getElementById('formContent').innerHTML=serieFormHTML()+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="saveSerie()"><i class="fas fa-save"></i> Guardar</button></div>`;
+  document.getElementById('formModal').classList.add('active');
+  setTimeout(()=>setupTmdbSearch('tmdbSearchSerie','tmdbResults','tv'),100);
+}
+
+function editSerie(id){
+  const s=DB.series.find(x=>x.id===id);
+  document.getElementById('modalTitle').innerHTML='<i class="fas fa-edit"></i> Editar Serie';
+  document.getElementById('formContent').innerHTML=serieFormHTML(s)+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="updateSerie(${id})"><i class="fas fa-save"></i> Actualizar</button></div>`;
+  document.getElementById('formModal').classList.add('active');
+  setTimeout(()=>setupTmdbSearch('tmdbSearchSerie','tmdbResults','tv'),100);
+}
+
+function collectSerie(){return{title:fTitle.value.trim(),seasons:fSeasons.value,platform:fPlatform.value,poster:fPoster.value.trim(),synopsis:fSyn.value,url:fUrl.value.trim(),trailer:fTrailer.value.trim()};}
 function saveSerie(){const d=collectSerie();if(!d.title||!d.url){alert('Título y URL obligatorios');return;}d.id=Date.now();DB.series.push(d);saveDB();saveItemToCloud('series',d);renderSeries();renderDashboard();closeForm();}
 function updateSerie(id){const s=DB.series.find(x=>x.id===id);Object.assign(s,collectSerie());saveDB();saveItemToCloud('series',s);renderSeries();closeForm();}
 
@@ -199,6 +246,7 @@ function renderChannels(){
       <td><div class="table-actions"><button class="btn btn-secondary btn-sm" onclick="editChannel(${c.id})"><i class="fas fa-edit"></i></button><button class="btn btn-danger btn-sm" onclick="delItem('channels',${c.id})"><i class="fas fa-trash"></i></button></div></td>
     </tr>`).join('');
 }
+
 function channelFormHTML(c){
   return`<div class="form-group"><label class="form-label">Nombre del Canal *</label><input id="fName" class="form-input" value="${c?c.name:''}" placeholder="Ej: ESPN, Canal 5..." oninput="onChannelNameInput(this.value)"></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
@@ -223,6 +271,7 @@ function channelFormHTML(c){
   </div>
   <div class="form-group"><label class="form-label">URL del Canal *</label><input id="fUrl" class="form-input" value="${c?c.url:''}" placeholder="https://..."></div>`;
 }
+
 let logoSearchTimer=null;
 function onChannelNameInput(val){clearTimeout(logoSearchTimer);if(val.length>=3)logoSearchTimer=setTimeout(()=>searchLogosOnline(val),700);}
 async function searchLogosOnline(query){
@@ -306,15 +355,15 @@ function generateTVCode(){const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';f
 function renderCodes(){const el=document.getElementById('codesList');if(!el)return;el.innerHTML=DB.tvCodes.length===0?'<p style="color:var(--text-secondary);text-align:center">Sin códigos</p>':DB.tvCodes.map(c=>`<div class="code-card"><span class="code-value">${c.code}</span><button class="btn btn-danger btn-sm" onclick="delCode('${c.code}')"><i class="fas fa-trash"></i></button></div>`).join('');}
 function delCode(code){DB.tvCodes=DB.tvCodes.filter(c=>c.code!==code);saveDB();renderCodes();}
 
-/* ============ MIGRAR A NUBE ============ */
+/* ============ MIGRAR ============ */
 async function migrateAll(){
-  if(!confirm('¿Migrar TODOS los datos locales a Firebase?\n\nEsto sube: películas, series, canales, usuarios, plataformas y códigos TV.'))return;
+  if(!confirm('¿Migrar TODOS los datos locales a Firebase?'))return;
   const btn=document.getElementById('btnMigrate');
   if(btn){btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Migrando...';btn.disabled=true;}
   const ok=await cloudMigrateAll();
   if(btn){btn.innerHTML='<i class="fas fa-cloud-upload-alt"></i> 🚀 Migrar todo a la nube';btn.disabled=false;}
   if(ok){flashCloud('✅ Migración completa. Todo está en Firebase.');}
-  else{alert('❌ Error al migrar. Revisa la consola (F12).');}
+  else{alert('❌ Error al migrar.');}
 }
 
 /* ============ UTIL ============ */
@@ -333,4 +382,10 @@ function delItem(col,id){
 function closeForm(){document.getElementById('formModal').classList.remove('active');}
 function renderAll(){renderDashboard();renderMovies();renderSeries();renderChannels();renderUsers();renderPlatforms();renderCodes();}
 
-document.addEventListener('click',e=>{if(!e.target.closest('.logo-search-container'))closeLogoSuggestions();});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.logo-search-container'))closeLogoSuggestions();
+  if(!e.target.closest('.tmdb-search-container')){
+    const r=document.getElementById('tmdbResults');
+    if(r)r.classList.remove('active');
+  }
+});
