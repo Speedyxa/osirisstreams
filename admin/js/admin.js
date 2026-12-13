@@ -198,7 +198,7 @@ function collectChannel(){return{name:fName.value.trim(),type:fType.value,logo:f
 function saveChannel(){const d=collectChannel();if(!d.name||!d.url){alert('Nombre y URL obligatorios');return;}d.id=Date.now();DB.channels.push(d);saveDB();renderChannels();renderDashboard();closeForm();}
 function updateChannel(id){const c=DB.channels.find(x=>x.id===id);Object.assign(c,collectChannel());saveDB();renderChannels();closeForm();}
 
-/* ============ USUARIOS ============ */
+/* ============ USUARIOS CON CONTRASEÑA AUTOMÁTICA ============ */
 function renderUsers(){
   const tbody=document.getElementById('usersTable');
   if(!tbody)return;
@@ -210,7 +210,35 @@ function renderUsers(){
   </tr>`).join('');
 }
 function updCredits(id,v){const u=DB.users.find(x=>x.id===id);if(u){u.credits=parseInt(v)||0;saveDB();}}
-function openUserForm(){document.getElementById('modalTitle').innerHTML='<i class="fas fa-user-plus"></i> Nuevo Usuario';document.getElementById('formContent').innerHTML=`<div class="form-group"><label class="form-label">Usuario</label><input id="fUser" class="form-input"></div><div class="form-group"><label class="form-label">Contraseña</label><input id="fPass" class="form-input"></div><div class="form-group"><label class="form-label">Créditos (1 = 1 mes)</label><input id="fCredits" class="form-input" type="number" value="1"></div><div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="saveUser()"><i class="fas fa-save"></i> Guardar</button></div>`;document.getElementById('formModal').classList.add('active');}
+
+/* ===== GENERADOR DE CONTRASEÑA AUTOMÁTICA ===== */
+function generatePassword(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let p='';
+  for(let i=0;i<6;i++)p+=chars[Math.floor(Math.random()*chars.length)];
+  return p;
+}
+
+function openUserForm(){
+  const autoPass=generatePassword();
+  document.getElementById('modalTitle').innerHTML='<i class="fas fa-user-plus"></i> Nuevo Usuario';
+  document.getElementById('formContent').innerHTML=`
+    <div class="form-group"><label class="form-label">Usuario</label><input id="fUser" class="form-input" placeholder="Nombre del usuario"></div>
+    <div class="form-group">
+      <label class="form-label">Contraseña (generada automáticamente)</label>
+      <div style="display:flex;gap:10px">
+        <input id="fPass" class="form-input" value="${autoPass}" style="font-family:'JetBrains Mono',monospace;font-size:18px;letter-spacing:3px;text-align:center;font-weight:700;color:var(--accent)" readonly>
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('fPass').value=generatePassword()" style="white-space:nowrap"><i class="fas fa-sync-alt"></i> Nueva</button>
+      </div>
+      <div class="form-hint">Se genera sola. Puedes regenerarla con el botón.</div>
+    </div>
+    <div class="form-group"><label class="form-label">Créditos (1 = 1 mes)</label><input id="fCredits" class="form-input" type="number" value="1"></div>
+    <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px">
+      <button class="btn btn-secondary" onclick="closeForm()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveUser()"><i class="fas fa-save"></i> Guardar</button>
+    </div>`;
+  document.getElementById('formModal').classList.add('active');
+}
 function saveUser(){const u=fUser.value.trim(),p=fPass.value,c=parseInt(fCredits.value)||1;if(!u||!p){alert('Completa todos los campos');return;}if(DB.users.find(x=>x.user===u)){alert('Usuario ya existe');return;}DB.users.push({id:Date.now(),user:u,pass:p,credits:c});saveDB();renderUsers();renderDashboard();closeForm();}
 function editUser(id){const u=DB.users.find(x=>x.id===id);document.getElementById('modalTitle').innerHTML='<i class="fas fa-user-edit"></i> Editar Usuario';document.getElementById('formContent').innerHTML=`<div class="form-group"><label class="form-label">Usuario</label><input id="fUser" class="form-input" value="${u.user}"></div><div class="form-group"><label class="form-label">Contraseña</label><input id="fPass" class="form-input" value="${u.pass}"></div><div class="form-group"><label class="form-label">Créditos</label><input id="fCredits" class="form-input" type="number" value="${u.credits}"></div><div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="updateUser(${id})"><i class="fas fa-save"></i> Actualizar</button></div>`;document.getElementById('formModal').classList.add('active');}
 function updateUser(id){const u=DB.users.find(x=>x.id===id);u.user=fUser.value.trim();u.pass=fPass.value;u.credits=parseInt(fCredits.value)||0;saveDB();renderUsers();closeForm();}
