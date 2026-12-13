@@ -13,7 +13,24 @@ const DB={
   tvCodes:JSON.parse(localStorage.getItem('np_tvcodes')||'[]')
 };
 
-/* ============ SINCRONIZAR DESDE NUBE AL CARGAR ============ */
+/* ============ HELPERS DE IMAGEN ============ */
+function isUrl(str){return str && (str.startsWith('http://') || str.startsWith('https://'));}
+
+function posterHTML(poster, fallback){
+  if(isUrl(poster)){
+    return `<img src="${poster}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.outerHTML='<span style=\\'font-size:48px\\'>${fallback||'🎬'}</span>'">`;
+  }
+  return `<span style="font-size:48px">${poster||fallback||'🎬'}</span>`;
+}
+
+function logoHTML(logoUrl, emoji, fallback){
+  if(isUrl(logoUrl)){
+    return `<img src="${logoUrl}" alt="" style="width:100%;height:100%;object-fit:contain;padding:20px" onerror="this.outerHTML='<span style=\\'font-size:48px\\'>${emoji||fallback||'📺'}</span>'">`;
+  }
+  return `<span style="font-size:48px">${emoji||fallback||'📺'}</span>`;
+}
+
+/* ============ SINCRONIZAR DESDE NUBE ============ */
 function waitForFirebase(){
   return new Promise(resolve=>{
     if(window.OSIRIS_READY) return resolve(true);
@@ -27,7 +44,6 @@ function waitForFirebase(){
   if(ready){
     const ok = await cloudSyncDown();
     if(ok){
-      // Recargar DB desde localStorage
       DB.users = JSON.parse(localStorage.getItem('np_users')||'null')||DB.users;
       DB.platforms = JSON.parse(localStorage.getItem('np_platforms')||'null')||DB.platforms;
       DB.movies = JSON.parse(localStorage.getItem('np_movies')||'[]');
@@ -75,24 +91,70 @@ if(location.pathname.includes('home.html')){
 }
 
 function renderHome(){
+  // Showcase (landing)
   const grid=document.getElementById('showcaseGrid');
-  if(grid){const all=[...DB.movies,...DB.series];grid.innerHTML=all.length===0?'<p class="muted">Sin contenido</p>':all.slice(0,8).map(m=>`<div class="showcase-card"><div class="showcase-poster">${m.poster||'🎬'}</div><div class="showcase-info"><h4>${m.title}</h4><p>${m.synopsis||''}</p></div></div>`).join('');}
+  if(grid){
+    const all=[...DB.movies,...DB.series];
+    grid.innerHTML=all.length===0
+      ?'<p class="muted">Sin contenido</p>'
+      :all.slice(0,8).map(m=>`<div class="showcase-card"><div class="showcase-poster">${posterHTML(m.poster,'🎬')}</div><div class="showcase-info"><h4>${m.title}</h4><p>${m.synopsis||''}</p></div></div>`).join('');
+  }
+
+  // Hero
   const hero=DB.movies[0]||DB.series[0];
   const ht=document.getElementById('heroTitle');if(ht)ht.textContent=hero?hero.title:'Sin contenido';
   const hs=document.getElementById('heroSynopsis');if(hs)hs.textContent=hero?hero.synopsis||'':'';
-  const gp=document.getElementById('gridPlataformas');if(gp)gp.innerHTML=DB.platforms.map(p=>`<div class="card" style="min-width:160px"><div class="card-poster" style="background:${p.color}"><span style="font-size:48px;font-weight:700;color:#fff">${p.letter}</span></div><div class="card-info"><h4>${p.name}</h4></div></div>`).join('');
+  const hb=document.getElementById('heroBanner');
+  if(hb && hero && isUrl(hero.poster)){
+    hb.style.backgroundImage=`linear-gradient(to top,rgba(5,6,10,.95),rgba(5,6,10,.4)),url('${hero.poster}')`;
+    hb.style.backgroundSize='cover';
+    hb.style.backgroundPosition='center';
+  }
+
+  // Plataformas
+  const gp=document.getElementById('gridPlataformas');
+  if(gp)gp.innerHTML=DB.platforms.map(p=>`<div class="card" style="min-width:160px"><div class="card-poster" style="background:${p.color}"><span style="font-size:48px;font-weight:700;color:#fff">${p.letter}</span></div><div class="card-info"><h4>${p.name}</h4></div></div>`).join('');
+
+  // Películas
   const gpe=document.getElementById('gridPeliculas');if(gpe)gpe.innerHTML=DB.movies.map(m=>cardHTML(m)).join('')||'<p class="muted">Sin películas</p>';
   const fpe=document.getElementById('fullPeliculas');if(fpe)fpe.innerHTML=DB.movies.map(m=>cardHTML(m)).join('')||'<p class="muted">Sin películas</p>';
+
+  // Series
   const gse=document.getElementById('gridSeries');if(gse)gse.innerHTML=DB.series.map(s=>cardHTML(s)).join('')||'<p class="muted">Sin series</p>';
   const fse=document.getElementById('fullSeries');if(fse)fse.innerHTML=DB.series.map(s=>cardHTML(s)).join('')||'<p class="muted">Sin series</p>';
+
+  // Canales
   const gca=document.getElementById('gridCanales');if(gca)gca.innerHTML=DB.channels.map(c=>cardChannelHTML(c)).join('')||'<p class="muted">Sin canales</p>';
   const fca=document.getElementById('fullCanales');if(fca)fca.innerHTML=DB.channels.map(c=>cardChannelHTML(c)).join('')||'<p class="muted">Sin canales</p>';
+
+  // Plataformas full
   const fpl=document.getElementById('fullPlataformas');if(fpl)fpl.innerHTML=DB.platforms.map(p=>`<div class="card"><div class="card-poster" style="background:${p.color}"><span style="font-size:60px;font-weight:700;color:#fff">${p.letter}</span></div><div class="card-info"><h4>${p.name}</h4></div></div>`).join('');
 }
 
-function cardHTML(m){const pl=DB.platforms.find(p=>p.name===m.platform);return`<div class="card"><div class="card-poster" style="background:${pl?pl.color+'33':'var(--grad-soft)'}">${m.poster||'🎬'}<div class="play-overlay">▶</div></div><div class="card-info"><h4>${m.title}</h4><p>${m.year||m.seasons+' T'} · ${m.platform||''}</p></div><div class="card-actions"><button class="btn-ver" onclick='playItem(${JSON.stringify(m).replace(/'/g,"&#39;")})'>▶ Ver</button><button class="btn-trailer" onclick='playTrailer(${JSON.stringify(m).replace(/'/g,"&#39;")})'>🎞 Trailer</button></div></div>`;}
-function cardChannelHTML(c){return`<div class="card"><div class="card-poster">${c.logo||'📺'}<div class="play-overlay">▶</div></div><div class="card-info"><h4>${c.name}</h4><p>${c.type.toUpperCase()}</p></div><div class="card-actions"><button class="btn-ver" onclick='playChannel(${JSON.stringify(c).replace(/'/g,"&#39;")})'>▶ Ver en vivo</button></div></div>`;}
+/* ============ TARJETAS CON IMAGEN REAL ============ */
+function cardHTML(m){
+  const pl=DB.platforms.find(p=>p.name===m.platform);
+  const bg = isUrl(m.poster) ? 'var(--bg-2)' : (pl?pl.color+'33':'var(--grad-soft)');
+  return `<div class="card">
+    <div class="card-poster" style="background:${bg}">${posterHTML(m.poster,'🎬')}<div class="play-overlay">▶</div></div>
+    <div class="card-info"><h4>${m.title}</h4><p>${m.year||m.seasons+' T'} · ${m.platform||''}</p></div>
+    <div class="card-actions">
+      <button class="btn-ver" onclick='playItem(${JSON.stringify(m).replace(/'/g,"&#39;")})'>▶ Ver</button>
+      <button class="btn-trailer" onclick='playTrailer(${JSON.stringify(m).replace(/'/g,"&#39;")})'>🎞 Trailer</button>
+    </div>
+  </div>`;
+}
 
+function cardChannelHTML(c){
+  const bg = isUrl(c.logoUrl) ? 'var(--bg-2)' : 'var(--grad-soft)';
+  return `<div class="card">
+    <div class="card-poster" style="background:${bg}">${logoHTML(c.logoUrl,c.logo,'📺')}<div class="play-overlay">▶</div></div>
+    <div class="card-info"><h4>${c.name}</h4><p>${c.type.toUpperCase()}</p></div>
+    <div class="card-actions"><button class="btn-ver" onclick='playChannel(${JSON.stringify(c).replace(/'/g,"&#39;")})'>▶ Ver en vivo</button></div>
+  </div>`;
+}
+
+/* ============ REPRODUCCIÓN ============ */
 function playItem(m){openPlayer(m.title,m.url,m.url&&m.url.includes('.m3u8')?'m3u8':'embed')}
 function playTrailer(m){if(m.trailer)openPlayer(m.title+' — Trailer',m.trailer,'embed');else alert('Trailer no disponible')}
 function playChannel(c){openPlayer(c.name,c.url,c.type)}
@@ -103,13 +165,19 @@ function openPlayer(title,url,type){
   const te=document.getElementById('playerTitle');if(te)te.textContent=title;
   const co=document.getElementById('playerContainer');
   if(co){
-    if(type==='m3u8'||(url&&url.includes('.m3u8'))){co.innerHTML=`<video id="hlsVideo" controls autoplay playsinline style="width:100%;height:100%"></video>`;const v=document.getElementById('hlsVideo');if(v){v.src=url;v.play().catch(e=>console.log(e));}}
-    else{co.innerHTML=`<iframe src="${url}" allow="autoplay;fullscreen;encrypted-media" allowfullscreen style="width:100%;height:100%;border:0"></iframe>`;}
+    if(type==='m3u8'||(url&&url.includes('.m3u8'))){
+      co.innerHTML=`<video id="hlsVideo" controls autoplay playsinline style="width:100%;height:100%"></video>`;
+      const v=document.getElementById('hlsVideo');
+      if(v){v.src=url;v.play().catch(e=>console.log(e));}
+    } else {
+      co.innerHTML=`<iframe src="${url}" allow="autoplay;fullscreen;encrypted-media" allowfullscreen style="width:100%;height:100%;border:0"></iframe>`;
+    }
   }
   const mo=document.getElementById('playerModal');if(mo)mo.classList.add('active');
 }
 function closePlayer(){const c=document.getElementById('playerContainer');if(c)c.innerHTML='';const m=document.getElementById('playerModal');if(m)m.classList.remove('active')}
 
+/* ============ NAVEGACIÓN ============ */
 function setupNav(){document.querySelectorAll('.sidebar .nav-item').forEach(n=>{n.addEventListener('click',()=>{document.querySelectorAll('.sidebar .nav-item').forEach(x=>x.classList.remove('active'));n.classList.add('active');document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));const t=document.getElementById('sec-'+n.dataset.section);if(t)t.classList.add('active');});});}
 function toggleSidebar(){const s=document.getElementById('sidebar');if(s)s.classList.toggle('open')}
 function closeDetail(){const m=document.getElementById('detailModal');if(m)m.classList.remove('active')}
