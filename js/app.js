@@ -1,3 +1,4 @@
+/* ============ BASE DE DATOS ============ */
 const DB={
   users:JSON.parse(localStorage.getItem('np_users')||'null')||[{id:1,user:'admin',pass:'1r9o7k1u',credits:999,tvs:0}],
   platforms:JSON.parse(localStorage.getItem('np_platforms')||'null')||[
@@ -5,36 +6,71 @@ const DB={
     {id:3,name:'Disney+',color:'#113ccf',letter:'D+'},{id:4,name:'HBO Max',color:'#b535f6',letter:'H'},
     {id:5,name:'Apple TV+',color:'#555',letter:'A'},{id:6,name:'Max',color:'#002be7',letter:'M'}
   ],
-  movies:JSON.parse(localStorage.getItem('np_movies')||'null')||[
-    {id:1,title:'Dune: Parte Tres',year:2026,platform:'Netflix',synopsis:'La épica conclusión.',poster:'🏜️',url:'https://www.youtube.com/embed/dQw4w9WgXcQ',trailer:'https://www.youtube.com/embed/dQw4w9WgXcQ'},
-    {id:2,title:'Avatar 4',year:2026,platform:'Disney+',synopsis:'Jake Sully en Pandora.',poster:'🌊',url:'https://www.youtube.com/embed/dQw4w9WgXcQ',trailer:'https://www.youtube.com/embed/dQw4w9WgXcQ'}
-  ],
-  series:JSON.parse(localStorage.getItem('np_series')||'null')||[
-    {id:1,title:'Stranger Things 6',seasons:6,platform:'Netflix',synopsis:'Los chicos de Hawkins.',poster:'👾',url:'https://www.youtube.com/embed/dQw4w9WgXcQ',trailer:'https://www.youtube.com/embed/dQw4w9WgXcQ'}
-  ],
-  channels:JSON.parse(localStorage.getItem('np_channels')||'null')||[
-    {id:1,name:'Canal 5',type:'embed',url:'https://www.youtube.com/embed/jfKfPfyJRdk',logo:'📺'}
-  ],
+  movies:JSON.parse(localStorage.getItem('np_movies')||'[]'),
+  series:JSON.parse(localStorage.getItem('np_series')||'[]'),
+  channels:JSON.parse(localStorage.getItem('np_channels')||'[]'),
   config:JSON.parse(localStorage.getItem('np_config')||'null')||{name:'OsirisStreams',timeout:60,maxTV:1},
   tvCodes:JSON.parse(localStorage.getItem('np_tvcodes')||'[]')
 };
 
+/* ============ SINCRONIZAR DESDE NUBE AL CARGAR ============ */
+function waitForFirebase(){
+  return new Promise(resolve=>{
+    if(window.OSIRIS_READY) return resolve(true);
+    window.addEventListener('firebaseReady',()=>resolve(true),{once:true});
+    setTimeout(()=>resolve(false), 5000);
+  });
+}
+
+(async function(){
+  const ready = await waitForFirebase();
+  if(ready){
+    const ok = await cloudSyncDown();
+    if(ok){
+      // Recargar DB desde localStorage
+      DB.users = JSON.parse(localStorage.getItem('np_users')||'null')||DB.users;
+      DB.platforms = JSON.parse(localStorage.getItem('np_platforms')||'null')||DB.platforms;
+      DB.movies = JSON.parse(localStorage.getItem('np_movies')||'[]');
+      DB.series = JSON.parse(localStorage.getItem('np_series')||'[]');
+      DB.channels = JSON.parse(localStorage.getItem('np_channels')||'[]');
+      console.log('☁️ Datos cargados desde Firebase');
+      if(location.pathname.includes('home.html')) renderHome();
+    }
+  }
+})();
+
+/* ============ HORA CDMX ============ */
 function updateMXTime(){const el=document.getElementById('mxTime');if(!el)return;el.textContent='🇲🇽 '+new Date().toLocaleString('es-MX',{timeZone:'America/Mexico_City',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});}
 setInterval(updateMXTime,1000);updateMXTime();
 
+/* ============ SESIÓN ============ */
 const SESSION_KEY='np_session';
 function checkSession(){const s=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');if(!s){if(location.pathname.includes('home.html'))location.href='index.html';return null;}return s;}
 function logout(){sessionStorage.removeItem(SESSION_KEY);location.href='index.html'}
 
+/* ============ LOGIN ============ */
 function openLogin(){const m=document.getElementById('loginModal');if(m)m.classList.add('active')}
 function closeLogin(){const m=document.getElementById('loginModal');if(m)m.classList.remove('active')}
 function scrollToContent(){const el=document.getElementById('content');if(el)el.scrollIntoView({behavior:'smooth'})}
 
-function handleLogin(e){if(e)e.preventDefault();const u=document.getElementById('loginUser').value.trim();const p=document.getElementById('loginPass').value;const user=DB.users.find(x=>x.user===u&&x.pass===p);if(!user){alert('Credenciales incorrectas');return}sessionStorage.setItem(SESSION_KEY,JSON.stringify({id:user.id,user:user.user,ts:Date.now()}));location.href='home.html'}
+function handleLogin(e){
+  if(e)e.preventDefault();
+  const u=document.getElementById('loginUser').value.trim();
+  const p=document.getElementById('loginPass').value;
+  const user=DB.users.find(x=>x.user===u&&x.pass===p);
+  if(!user){alert('Credenciales incorrectas');return}
+  sessionStorage.setItem(SESSION_KEY,JSON.stringify({id:user.id,user:user.user,ts:Date.now()}));
+  location.href='home.html';
+}
 
+/* ============ HOME ============ */
 if(location.pathname.includes('home.html')){
   const session=checkSession();
-  if(session){const un=document.getElementById('userName');if(un)un.textContent=session.user;const uc=document.getElementById('userCredits');if(uc){const u=DB.users.find(x=>x.id===session.id);uc.textContent='Créditos: '+(u&&u.credits>=999?'∞':(u?u.credits:0)+' meses');}}
+  if(session){
+    const un=document.getElementById('userName');if(un)un.textContent=session.user;
+    const uc=document.getElementById('userCredits');
+    if(uc){const u=DB.users.find(x=>x.id===session.id);uc.textContent='Créditos: '+(u&&u.credits>=999?'∞':(u?u.credits:0)+' meses');}
+  }
   renderHome();setupNav();
 }
 
