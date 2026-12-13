@@ -1,4 +1,4 @@
-/* ============ DB COMPARTIDA ============ */
+/* ============ DB ============ */
 const DB={
   users:JSON.parse(localStorage.getItem('np_users')||'null')||[{id:1,user:'admin',pass:'1r9o7k1u',credits:999}],
   platforms:JSON.parse(localStorage.getItem('np_platforms')||'null')||[
@@ -14,6 +14,7 @@ const DB={
   channels:JSON.parse(localStorage.getItem('np_channels')||'[]'),
   tvCodes:JSON.parse(localStorage.getItem('np_tvcodes')||'[]')
 };
+
 function saveDB(){
   localStorage.setItem('np_users',JSON.stringify(DB.users));
   localStorage.setItem('np_platforms',JSON.stringify(DB.platforms));
@@ -21,15 +22,75 @@ function saveDB(){
   localStorage.setItem('np_series',JSON.stringify(DB.series));
   localStorage.setItem('np_channels',JSON.stringify(DB.channels));
   localStorage.setItem('np_tvcodes',JSON.stringify(DB.tvCodes));
+  updateCloudStatus();
 }
+
+/* ============ GUARDAR EN NUBE ============ */
+function saveItemToCloud(collection, item){
+  if(window.OSIRIS_READY){
+    cloudSave(collection, item).then(ok=>{
+      if(ok) flashCloud('✅ Guardado en la nube');
+    });
+  }
+}
+function deleteItemFromCloud(collection, id){
+  if(window.OSIRIS_READY) cloudDelete(collection, id);
+}
+
+function flashCloud(msg){
+  let t=document.getElementById('cloudToast');
+  if(!t){
+    t=document.createElement('div');
+    t.id='cloudToast';
+    t.style.cssText='position:fixed;top:20px;right:20px;padding:12px 20px;background:linear-gradient(135deg,#10b981,#22d3ee);color:#fff;border-radius:12px;font-weight:600;font-size:13px;z-index:9999;box-shadow:0 10px 30px rgba(16,185,129,0.4);transition:opacity .3s';
+    document.body.appendChild(t);
+  }
+  t.textContent=msg;t.style.opacity='1';
+  setTimeout(()=>{t.style.opacity='0';},2500);
+}
+
+function updateCloudStatus(){
+  const el=document.getElementById('cloudStatus');
+  if(!el)return;
+  if(window.OSIRIS_READY){
+    el.innerHTML='<span style="color:#10b981">●</span> Conectado a Firebase';
+  }else{
+    el.innerHTML='<span style="color:#f59e0b">●</span> Solo local (esperando Firebase...)';
+  }
+}
+
+/* ============ ESPERAR FIREBASE Y SINCRONIZAR ============ */
+function waitForFirebase(){
+  return new Promise(resolve=>{
+    if(window.OSIRIS_READY) return resolve(true);
+    window.addEventListener('firebaseReady',()=>resolve(true),{once:true});
+    setTimeout(()=>resolve(false), 5000);
+  });
+}
+
+(async function(){
+  const ready = await waitForFirebase();
+  updateCloudStatus();
+  if(ready){
+    const ok = await cloudSyncDown();
+    if(ok){
+      DB.users = JSON.parse(localStorage.getItem('np_users')||'null')||DB.users;
+      DB.platforms = JSON.parse(localStorage.getItem('np_platforms')||'null')||DB.platforms;
+      DB.movies = JSON.parse(localStorage.getItem('np_movies')||'[]');
+      DB.series = JSON.parse(localStorage.getItem('np_series')||'[]');
+      DB.channels = JSON.parse(localStorage.getItem('np_channels')||'[]');
+      DB.tvCodes = JSON.parse(localStorage.getItem('np_tvcodes')||'[]');
+      console.log('☁️ Admin sincronizado desde Firebase');
+      renderAll();
+    }
+  }
+})();
 
 /* ============ LOGIN ============ */
 function checkAdminSession(){
   const s=sessionStorage.getItem('np_admin_session');
   if(!s){
-    if(!document.getElementById('adminLogin')){
-      window.location.href='index.html';
-    }
+    if(!document.getElementById('adminLogin')){window.location.href='index.html';}
     return false;
   }
   return true;
@@ -52,13 +113,6 @@ function updateTime(){
   el.textContent='🇲🇽 '+new Date().toLocaleString('es-MX',{timeZone:'America/Mexico_City',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
 }
 setInterval(updateTime,1000);updateTime();
-
-/* ============ NAV ACTIVA ============ */
-function setActiveNav(page){
-  document.querySelectorAll('.nav-item[data-page]').forEach(n=>{
-    n.classList.toggle('active',n.dataset.page===page);
-  });
-}
 
 /* ============ DASHBOARD ============ */
 function renderDashboard(){
@@ -97,8 +151,8 @@ function movieFormHTML(m){
 function openMovieForm(){document.getElementById('modalTitle').innerHTML='<i class="fas fa-film"></i> Nueva Película';document.getElementById('formContent').innerHTML=movieFormHTML()+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="saveMovie()"><i class="fas fa-save"></i> Guardar</button></div>`;document.getElementById('formModal').classList.add('active');}
 function editMovie(id){const m=DB.movies.find(x=>x.id===id);document.getElementById('modalTitle').innerHTML='<i class="fas fa-edit"></i> Editar Película';document.getElementById('formContent').innerHTML=movieFormHTML(m)+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="updateMovie(${id})"><i class="fas fa-save"></i> Actualizar</button></div>`;document.getElementById('formModal').classList.add('active');}
 function collectMovie(){return{title:fTitle.value.trim(),year:fYear.value,platform:fPlatform.value,poster:fPoster.value,synopsis:fSyn.value,url:fUrl.value.trim(),trailer:fTrailer.value.trim()};}
-function saveMovie(){const d=collectMovie();if(!d.title||!d.url){alert('Título y URL obligatorios');return;}d.id=Date.now();DB.movies.push(d);saveDB();renderMovies();renderDashboard();closeForm();}
-function updateMovie(id){const m=DB.movies.find(x=>x.id===id);Object.assign(m,collectMovie());saveDB();renderMovies();closeForm();}
+function saveMovie(){const d=collectMovie();if(!d.title||!d.url){alert('Título y URL obligatorios');return;}d.id=Date.now();DB.movies.push(d);saveDB();saveItemToCloud('movies',d);renderMovies();renderDashboard();closeForm();}
+function updateMovie(id){const m=DB.movies.find(x=>x.id===id);Object.assign(m,collectMovie());saveDB();saveItemToCloud('movies',m);renderMovies();closeForm();}
 
 /* ============ SERIES ============ */
 function renderSeries(){
@@ -128,8 +182,8 @@ function serieFormHTML(s){
 function openSerieForm(){document.getElementById('modalTitle').innerHTML='<i class="fas fa-tv"></i> Nueva Serie';document.getElementById('formContent').innerHTML=serieFormHTML()+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="saveSerie()"><i class="fas fa-save"></i> Guardar</button></div>`;document.getElementById('formModal').classList.add('active');}
 function editSerie(id){const s=DB.series.find(x=>x.id===id);document.getElementById('modalTitle').innerHTML='<i class="fas fa-edit"></i> Editar Serie';document.getElementById('formContent').innerHTML=serieFormHTML(s)+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="updateSerie(${id})"><i class="fas fa-save"></i> Actualizar</button></div>`;document.getElementById('formModal').classList.add('active');}
 function collectSerie(){return{title:fTitle.value.trim(),seasons:fSeasons.value,platform:fPlatform.value,poster:fPoster.value,synopsis:fSyn.value,url:fUrl.value.trim(),trailer:fTrailer.value.trim()};}
-function saveSerie(){const d=collectSerie();if(!d.title||!d.url){alert('Título y URL obligatorios');return;}d.id=Date.now();DB.series.push(d);saveDB();renderSeries();renderDashboard();closeForm();}
-function updateSerie(id){const s=DB.series.find(x=>x.id===id);Object.assign(s,collectSerie());saveDB();renderSeries();closeForm();}
+function saveSerie(){const d=collectSerie();if(!d.title||!d.url){alert('Título y URL obligatorios');return;}d.id=Date.now();DB.series.push(d);saveDB();saveItemToCloud('series',d);renderSeries();renderDashboard();closeForm();}
+function updateSerie(id){const s=DB.series.find(x=>x.id===id);Object.assign(s,collectSerie());saveDB();saveItemToCloud('series',s);renderSeries();closeForm();}
 
 /* ============ CANALES ============ */
 function renderChannels(){
@@ -138,7 +192,7 @@ function renderChannels(){
   tbody.innerHTML=DB.channels.length===0
     ?'<tr><td colspan="5"><div class="empty-state"><i class="fas fa-broadcast-tower"></i><p>Sin canales</p></div></td></tr>'
     :DB.channels.map(c=>`<tr>
-      <td>${c.logoUrl?`<img src="${c.logoUrl}" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:rgba(255,255,255,0.05);padding:4px" onerror="this.outerHTML='<div style=\\'width:40px;height:40px;border-radius:8px;background:rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:center\\'>📺</div>'">`:`<div style="width:40px;height:40px;border-radius:8px;background:rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:center;font-size:20px">${c.logo||'📺'}</div>`}</td>
+      <td>${c.logoUrl?`<img src="${c.logoUrl}" style="width:48px;height:48px;object-fit:contain;border-radius:8px;background:rgba(255,255,255,0.05);padding:4px">`:`<div style="width:40px;height:40px;border-radius:8px;background:rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:center;font-size:20px">${c.logo||'📺'}</div>`}</td>
       <td><strong>${c.name}</strong></td>
       <td><span class="badge badge-${c.type}"><i class="fas fa-${c.type==='embed'?'code':'broadcast-tower'}"></i> ${c.type.toUpperCase()}</span></td>
       <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text-secondary)" title="${c.url}">${c.url}</td>
@@ -159,7 +213,6 @@ function channelFormHTML(c){
       <button type="button" class="btn btn-primary btn-sm logo-search-btn" onclick="searchLogosOnline(document.getElementById('logoSearch').value)"><i class="fas fa-search"></i> Buscar</button>
     </div>
     <div class="logo-suggestions" id="logoSuggestions"></div>
-    <div class="form-hint">Busca logos PNG/SVG transparentes en Wikimedia Commons</div>
   </div>
   <div class="form-group">
     <label class="form-label">URL del Logo</label>
@@ -195,29 +248,23 @@ function previewLogo(url){const p=document.getElementById('logoPreview');if(!p)r
 function openChannelForm(){document.getElementById('modalTitle').innerHTML='<i class="fas fa-broadcast-tower"></i> Nuevo Canal';document.getElementById('formContent').innerHTML=channelFormHTML()+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="saveChannel()"><i class="fas fa-save"></i> Guardar</button></div>`;document.getElementById('formModal').classList.add('active');}
 function editChannel(id){const c=DB.channels.find(x=>x.id===id);document.getElementById('modalTitle').innerHTML='<i class="fas fa-edit"></i> Editar Canal';document.getElementById('formContent').innerHTML=channelFormHTML(c)+`<div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="updateChannel(${id})"><i class="fas fa-save"></i> Actualizar</button></div>`;document.getElementById('formModal').classList.add('active');}
 function collectChannel(){return{name:fName.value.trim(),type:fType.value,logo:fLogo.value,logoUrl:fLogoUrl.value.trim(),url:fUrl.value.trim()};}
-function saveChannel(){const d=collectChannel();if(!d.name||!d.url){alert('Nombre y URL obligatorios');return;}d.id=Date.now();DB.channels.push(d);saveDB();renderChannels();renderDashboard();closeForm();}
-function updateChannel(id){const c=DB.channels.find(x=>x.id===id);Object.assign(c,collectChannel());saveDB();renderChannels();closeForm();}
+function saveChannel(){const d=collectChannel();if(!d.name||!d.url){alert('Nombre y URL obligatorios');return;}d.id=Date.now();DB.channels.push(d);saveDB();saveItemToCloud('channels',d);renderChannels();renderDashboard();closeForm();}
+function updateChannel(id){const c=DB.channels.find(x=>x.id===id);Object.assign(c,collectChannel());saveDB();saveItemToCloud('channels',c);renderChannels();closeForm();}
 
-/* ============ USUARIOS CON CONTRASEÑA AUTOMÁTICA ============ */
+/* ============ USUARIOS ============ */
+function generatePassword(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let p='';for(let i=0;i<6;i++)p+=chars[Math.floor(Math.random()*chars.length)];return p;}
+
 function renderUsers(){
   const tbody=document.getElementById('usersTable');
   if(!tbody)return;
   tbody.innerHTML=DB.users.map(u=>`<tr>
     <td><strong>${u.user}</strong></td>
-    <td><code style="background:rgba(255,255,255,0.05);padding:4px 8px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:12px">${u.pass}</code></td>
+    <td><code style="background:rgba(255,255,255,0.05);padding:4px 8px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent)">${u.pass}</code></td>
     <td><input type="number" value="${u.credits}" min="0" style="width:80px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border);color:var(--text)" onchange="updCredits(${u.id},this.value)"></td>
     <td><div class="table-actions"><button class="btn btn-secondary btn-sm" onclick="editUser(${u.id})"><i class="fas fa-edit"></i></button>${u.user!=='admin'?`<button class="btn btn-danger btn-sm" onclick="delItem('users',${u.id})"><i class="fas fa-trash"></i></button>`:''}</div></td>
   </tr>`).join('');
 }
-function updCredits(id,v){const u=DB.users.find(x=>x.id===id);if(u){u.credits=parseInt(v)||0;saveDB();}}
-
-/* ===== GENERADOR DE CONTRASEÑA AUTOMÁTICA ===== */
-function generatePassword(){
-  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let p='';
-  for(let i=0;i<6;i++)p+=chars[Math.floor(Math.random()*chars.length)];
-  return p;
-}
+function updCredits(id,v){const u=DB.users.find(x=>x.id===id);if(u){u.credits=parseInt(v)||0;saveDB();saveItemToCloud('users',u);}}
 
 function openUserForm(){
   const autoPass=generatePassword();
@@ -239,9 +286,9 @@ function openUserForm(){
     </div>`;
   document.getElementById('formModal').classList.add('active');
 }
-function saveUser(){const u=fUser.value.trim(),p=fPass.value,c=parseInt(fCredits.value)||1;if(!u||!p){alert('Completa todos los campos');return;}if(DB.users.find(x=>x.user===u)){alert('Usuario ya existe');return;}DB.users.push({id:Date.now(),user:u,pass:p,credits:c});saveDB();renderUsers();renderDashboard();closeForm();}
+function saveUser(){const u=fUser.value.trim(),p=fPass.value,c=parseInt(fCredits.value)||1;if(!u||!p){alert('Completa todos los campos');return;}if(DB.users.find(x=>x.user===u)){alert('Usuario ya existe');return;}const newUser={id:Date.now(),user:u,pass:p,credits:c};DB.users.push(newUser);saveDB();saveItemToCloud('users',newUser);renderUsers();renderDashboard();closeForm();}
 function editUser(id){const u=DB.users.find(x=>x.id===id);document.getElementById('modalTitle').innerHTML='<i class="fas fa-user-edit"></i> Editar Usuario';document.getElementById('formContent').innerHTML=`<div class="form-group"><label class="form-label">Usuario</label><input id="fUser" class="form-input" value="${u.user}"></div><div class="form-group"><label class="form-label">Contraseña</label><input id="fPass" class="form-input" value="${u.pass}"></div><div class="form-group"><label class="form-label">Créditos</label><input id="fCredits" class="form-input" type="number" value="${u.credits}"></div><div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="updateUser(${id})"><i class="fas fa-save"></i> Actualizar</button></div>`;document.getElementById('formModal').classList.add('active');}
-function updateUser(id){const u=DB.users.find(x=>x.id===id);u.user=fUser.value.trim();u.pass=fPass.value;u.credits=parseInt(fCredits.value)||0;saveDB();renderUsers();closeForm();}
+function updateUser(id){const u=DB.users.find(x=>x.id===id);u.user=fUser.value.trim();u.pass=fPass.value;u.credits=parseInt(fCredits.value)||0;saveDB();saveItemToCloud('users',u);renderUsers();closeForm();}
 
 /* ============ PLATAFORMAS ============ */
 function renderPlatforms(){
@@ -250,17 +297,40 @@ function renderPlatforms(){
   grid.innerHTML=DB.platforms.map(p=>`<div class="grid-item"><div class="grid-item-image" style="background:${p.color}">${p.letter}</div><div class="grid-item-content"><div class="grid-item-title">${p.name}</div><div class="grid-item-actions"><button class="btn btn-secondary btn-sm" onclick="editPlatform(${p.id})"><i class="fas fa-edit"></i></button><button class="btn btn-danger btn-sm" onclick="delItem('platforms',${p.id})"><i class="fas fa-trash"></i></button></div></div></div>`).join('');
 }
 function openPlatformForm(){document.getElementById('modalTitle').innerHTML='<i class="fas fa-star"></i> Nueva Plataforma';document.getElementById('formContent').innerHTML=`<div class="form-group"><label class="form-label">Nombre *</label><input id="fName" class="form-input"></div><div class="form-group"><label class="form-label">Letra (1-3)</label><input id="fLetter" class="form-input" maxlength="3"></div><div class="form-group"><label class="form-label">Color</label><input id="fColor" class="form-input" type="color" value="#8b5cf6" style="height:50px;cursor:pointer"></div><div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="savePlatform()"><i class="fas fa-save"></i> Guardar</button></div>`;document.getElementById('formModal').classList.add('active');}
-function savePlatform(){const n=fName.value.trim(),l=fLetter.value.trim(),c=fColor.value;if(!n||!l){alert('Nombre y letra obligatorios');return;}DB.platforms.push({id:Date.now(),name:n,letter:l,color:c});saveDB();renderPlatforms();closeForm();}
+function savePlatform(){const n=fName.value.trim(),l=fLetter.value.trim(),c=fColor.value;if(!n||!l){alert('Nombre y letra obligatorios');return;}const np={id:Date.now(),name:n,letter:l,color:c};DB.platforms.push(np);saveDB();saveItemToCloud('platforms',np);renderPlatforms();closeForm();}
 function editPlatform(id){const p=DB.platforms.find(x=>x.id===id);document.getElementById('modalTitle').innerHTML='<i class="fas fa-edit"></i> Editar Plataforma';document.getElementById('formContent').innerHTML=`<div class="form-group"><label class="form-label">Nombre</label><input id="fName" class="form-input" value="${p.name}"></div><div class="form-group"><label class="form-label">Letra</label><input id="fLetter" class="form-input" value="${p.letter}"></div><div class="form-group"><label class="form-label">Color</label><input id="fColor" class="form-input" type="color" value="${p.color}" style="height:50px;cursor:pointer"></div><div style="display:flex;gap:12px;justify-content:flex-end;margin-top:24px"><button class="btn btn-secondary" onclick="closeForm()">Cancelar</button><button class="btn btn-primary" onclick="updatePlatform(${id})"><i class="fas fa-save"></i> Actualizar</button></div>`;document.getElementById('formModal').classList.add('active');}
-function updatePlatform(id){const p=DB.platforms.find(x=>x.id===id);p.name=fName.value.trim();p.letter=fLetter.value.trim();p.color=fColor.value;saveDB();renderPlatforms();closeForm();}
+function updatePlatform(id){const p=DB.platforms.find(x=>x.id===id);p.name=fName.value.trim();p.letter=fLetter.value.trim();p.color=fColor.value;saveDB();saveItemToCloud('platforms',p);renderPlatforms();closeForm();}
 
 /* ============ CODIGOS ============ */
-function generateTVCode(){const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=ch[Math.floor(Math.random()*ch.length)];DB.tvCodes.push({code:c,created:Date.now()});saveDB();renderCodes();}
+function generateTVCode(){const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=ch[Math.floor(Math.random()*ch.length)];const nc={code:c,created:Date.now()};DB.tvCodes.push(nc);saveDB();saveItemToCloud('tvCodes',nc);renderCodes();}
 function renderCodes(){const el=document.getElementById('codesList');if(!el)return;el.innerHTML=DB.tvCodes.length===0?'<p style="color:var(--text-secondary);text-align:center">Sin códigos</p>':DB.tvCodes.map(c=>`<div class="code-card"><span class="code-value">${c.code}</span><button class="btn btn-danger btn-sm" onclick="delCode('${c.code}')"><i class="fas fa-trash"></i></button></div>`).join('');}
 function delCode(code){DB.tvCodes=DB.tvCodes.filter(c=>c.code!==code);saveDB();renderCodes();}
 
+/* ============ MIGRAR A NUBE ============ */
+async function migrateAll(){
+  if(!confirm('¿Migrar TODOS los datos locales a Firebase?\n\nEsto sube: películas, series, canales, usuarios, plataformas y códigos TV.'))return;
+  const btn=document.getElementById('btnMigrate');
+  if(btn){btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Migrando...';btn.disabled=true;}
+  const ok=await cloudMigrateAll();
+  if(btn){btn.innerHTML='<i class="fas fa-cloud-upload-alt"></i> 🚀 Migrar todo a la nube';btn.disabled=false;}
+  if(ok){flashCloud('✅ Migración completa. Todo está en Firebase.');}
+  else{alert('❌ Error al migrar. Revisa la consola (F12).');}
+}
+
 /* ============ UTIL ============ */
-function delItem(col,id){if(!confirm('¿Eliminar?'))return;DB[col]=DB[col].filter(x=>x.id!==id);saveDB();if(col==='movies')renderMovies();if(col==='series')renderSeries();if(col==='channels')renderChannels();if(col==='platforms')renderPlatforms();if(col==='users')renderUsers();renderDashboard();}
+function delItem(col,id){
+  if(!confirm('¿Eliminar?'))return;
+  DB[col]=DB[col].filter(x=>x.id!==id);
+  saveDB();
+  deleteItemFromCloud(col,id);
+  if(col==='movies')renderMovies();
+  if(col==='series')renderSeries();
+  if(col==='channels')renderChannels();
+  if(col==='platforms')renderPlatforms();
+  if(col==='users')renderUsers();
+  renderDashboard();
+}
 function closeForm(){document.getElementById('formModal').classList.remove('active');}
+function renderAll(){renderDashboard();renderMovies();renderSeries();renderChannels();renderUsers();renderPlatforms();renderCodes();}
 
 document.addEventListener('click',e=>{if(!e.target.closest('.logo-search-container'))closeLogoSuggestions();});
