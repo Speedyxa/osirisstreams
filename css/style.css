@@ -148,16 +148,50 @@ body.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
 .progress-fill{height:100%;background:var(--grad);border-radius:0 2px 2px 0;transition:width .5s}
 .progress-label{position:absolute;bottom:8px;left:8px;font-size:9px;font-weight:700;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:4px;z-index:3}
 
-/* REPRODUCTOR */
-.player-modal{position:fixed;inset:0;background:rgba(0,0,0,.96);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;z-index:200;padding:30px 20px;overflow-y:auto}
-.player-modal.active{display:flex;animation:fadeIn .3s}
-.player-wrap{width:100%;max-width:960px;position:relative;margin:0 auto;animation:slideUp .4s}
-.player-close{position:fixed;top:16px;right:16px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);display:grid;place-items:center;font-size:18px;z-index:210;border:1px solid rgba(255,255,255,.2);transition:all .3s}
-.player-close:hover{background:var(--accent-3);transform:rotate(90deg) scale(1.1)}
-.player-container{width:100%;aspect-ratio:16/9;border-radius:var(--radius);overflow:hidden;background:#000;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.9);border:1px solid rgba(255,255,255,.1)}
-.player-container iframe,.player-container video{width:100%;height:100%;border:0;display:block}
-.player-title{margin-top:14px;font-family:'Space Grotesk';font-size:18px;text-align:center}
-
+/* ============ EMBY PLAYER (sin desbordar) ============ */
+.player-modal{position:fixed;inset:0;background:#000;z-index:200;display:none}
+.player-modal.active{display:block;animation:fadeIn .3s}
+.player-wrap{position:absolute;inset:0;width:100%;height:100%}
+.player-container{position:absolute;inset:0;width:100%;height:100%;background:#000;overflow:hidden}
+.emby-player{position:absolute;inset:0;width:100%;height:100%;background:#000;overflow:hidden}
+.emby-video,.emby-iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.emby-video{object-fit:contain}
+.emby-controls{position:absolute;inset:0;z-index:10;transition:opacity .3s ease}
+.emby-progress-container{position:absolute;top:0;left:0;right:0;height:40px;cursor:pointer;padding:12px 20px;z-index:11}
+.emby-progress-bg{position:relative;width:100%;height:4px;background:rgba(255,255,255,.2);border-radius:2px;transition:height .2s}
+.emby-progress-container:hover .emby-progress-bg{height:6px}
+.emby-progress-fill{position:absolute;top:0;left:0;height:100%;background:linear-gradient(90deg,#ff6b35,#ff3d8a);border-radius:2px}
+.emby-progress-thumb{position:absolute;top:50%;width:14px;height:14px;background:#fff;border-radius:50%;transform:translate(-50%,-50%) scale(0);transition:transform .2s;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.emby-progress-container:hover .emby-progress-thumb{transform:translate(-50%,-50%) scale(1)}
+.emby-controls-bottom{position:absolute;bottom:0;left:0;right:0;padding:16px 20px 20px;background:linear-gradient(to top,rgba(0,0,0,.9),transparent);display:flex;align-items:center;gap:12px}
+.emby-controls-left,.emby-controls-right{display:flex;align-items:center;gap:8px}
+.emby-controls-left{flex:1}
+.emby-btn{width:40px;height:40px;border-radius:50%;background:transparent;border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:all .2s;position:relative}
+.emby-btn:hover{background:rgba(255,255,255,.15);transform:scale(1.1)}
+.emby-skip-num{position:absolute;font-size:9px;font-weight:700;bottom:6px;color:#ff6b35}
+.emby-volume-wrap{display:flex;align-items:center;gap:8px}
+.emby-volume-slider{width:0;opacity:0;transition:all .3s;height:4px;-webkit-appearance:none;background:rgba(255,255,255,.3);border-radius:2px;outline:none}
+.emby-volume-wrap:hover .emby-volume-slider{width:80px;opacity:1}
+.emby-volume-slider::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:#fff;border-radius:50%;cursor:pointer}
+.emby-time{font-family:'JetBrains Mono',monospace;font-size:13px;color:#fff;margin-left:8px}
+.emby-time-sep{color:rgba(255,255,255,.5);margin:0 4px}
+.emby-title-bar{position:absolute;top:0;left:0;right:0;padding:16px 20px;background:linear-gradient(to bottom,rgba(0,0,0,.8),transparent);display:flex;align-items:center;gap:12px;z-index:12}
+.emby-title-text{font-family:'Space Grotesk';font-size:18px;font-weight:600;color:#fff;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.emby-close-btn{background:rgba(255,255,255,.1) !important}
+.emby-close-btn:hover{background:rgba(255,61,138,.5) !important}
+.emby-center-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;transition:opacity .3s}
+.emby-center-play-btn{width:80px;height:80px;border-radius:50%;background:rgba(255,107,53,.9);display:flex;align-items:center;justify-content:center;font-size:32px;color:#fff;box-shadow:0 8px 32px rgba(255,107,53,.5);transition:all .3s}
+.emby-center-play-btn:hover{transform:scale(1.1);background:rgba(255,61,138,.9)}
+.emby-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:6;pointer-events:none;transition:opacity .3s;opacity:1}
+.emby-spinner{width:60px;height:60px;border:4px solid rgba(255,255,255,.1);border-top-color:#ff6b35;border-radius:50%;animation:spin 1s linear infinite}
+@media(max-width:768px){
+  .emby-controls-bottom{padding:12px}
+  .emby-btn{width:36px;height:36px;font-size:16px}
+  .emby-time{font-size:11px}
+  .emby-title-text{font-size:14px}
+  .emby-center-play-btn{width:64px;height:64px;font-size:24px}
+  .emby-volume-wrap:hover .emby-volume-slider{width:60px}
+}
 /* EMPTY */
 .empty-msg{color:var(--text-2);font-size:13px;padding:20px 0}
 
